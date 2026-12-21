@@ -1,6 +1,6 @@
-# ETH Connect / Telejob redesign
+# ETH Connect / Telejob minimalist redesign
 
-Responsive React + Vite concept using the supplied six colors and SVG logo variants. Preview routes: `/`, `/about-us/`, `/projects/`.
+Responsive React + Vite concept with a typography-led layout, warm off-white background, graphite text, original ETH Connect logo, and restrained copper accents. Preview routes: `/`, `/about-us/`, `/projects/`. The supplied source, content migration script, brand assets, and Netlify routing are retained. Empty impact counters have been omitted from the preview until verified values are available.
 
 ## Run locally
 
@@ -38,6 +38,6 @@ The importer crawls navigation and page links (up to 40 pages), extracts origina
 
 Palette: Graphite #2B2D31, Soft Charcoal #44474D, Copper #B07A55, Muted Steel Blue #6B8599, Ice Blue / Mist #DCE6EF, Warm Off-White #F7F5F2. Darker copper text used for contrast.
 
-The project has not been deployed. Network installation of Vite was not available here; run `npm install && npm run build` before deployment.
+The included `dist/` directory is a production build. For future edits, run `npm ci && npm run build` again. Deploy the build using the included Netlify configuration, which provides the SPA path fallback. This revision has not been deployed.
 
-Offline browser check: homepage, projects and about pages rendered using a locally available React runtime; mobile navigation and horizontal overflow were checked. The standalone HTML preview uses hash routing for convenience; the Vite project uses normal paths.
+The project built successfully using Vite. DOM-based smoke tests passed for Home, Projects, About Us, the 404 page, mobile menu state, project anchors, and team and alumni entries. A visual browser check could not be completed in the available environment; review desktop and mobile layouts in your own browser before publishing.
