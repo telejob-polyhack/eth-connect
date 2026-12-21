@@ -16,6 +16,9 @@ def read(url):
  with urlopen(Request(url,headers={'User-Agent':'ETH Connect authorized content migration'}),timeout=20) as r:return r.read().decode(r.headers.get_content_charset() or 'utf-8',errors='replace')
 def is_page(url):
  u=urlparse(url);return u.scheme in ('https','http') and u.netloc in HOSTS and not u.query and not re.search(r'\.[a-zA-Z0-9]+$',u.path) and not u.path.startswith(('/wp-','/feed','/category/','/tag/','/author/'))
+def rebrand(text):
+ # Replace display names without altering legacy email addresses or web domains.
+ return re.sub(r'(?i)\btelejob\b(?!\.ch\b)', 'ETH Connect', text)
 def clean(node,url):
  soup=BeautifulSoup(str(node),'html.parser')
  for el in soup.select('script,style,link,meta,object,embed,base,noscript,.et_pb_menu,.et_pb_fullwidth_menu'):el.decompose()
@@ -41,6 +44,18 @@ def clean(node,url):
    if n and number:number.string=str(n)
  for el in soup.find_all('form'):
   replacement=soup.new_tag('a',href=url);replacement.string='Open original page to use this form';replacement['class']='et_pb_button';el.replace_with(replacement)
+ for el in soup.find_all(True):
+  for k in ('alt','title','aria-label'):
+   if isinstance(el.get(k),str):el[k]=rebrand(el[k])
+ for node in soup.find_all(string=True):
+  if node.parent.name in ('script','style'):continue
+  label=str(node)
+  if node.parent.name=='a' and re.fullmatch(r'[^\s@]+@(?:www\.)?telejob\.ch',label.strip(),re.I):
+   label='Email us'
+  elif node.parent.name=='a' and re.fullmatch(r'(?:https?://)?(?:www\.)?telejob\.ch/?',label.strip(),re.I):
+   label='Original website'
+  branded=rebrand(label)
+  if branded!=str(node):node.replace_with(branded)
  return soup
 queue=[urljoin(BASE,x) for x in ['/','/about-us/','/projects/']+args.page];pages={};nav=[];footer='';failures=[];seen=set()
 while queue and len(seen)<args.limit:
@@ -54,7 +69,7 @@ while queue and len(seen)<args.limit:
    menu=soup.select_one('#top-menu, .et_pb_menu__menu nav, header nav, #main-header nav')
    if menu:
     for a in menu.find_all('a',href=True):
-     label=a.get_text(' ',strip=True);href=urljoin(url,a['href'])
+     label=rebrand(a.get_text(' ',strip=True));href=urljoin(url,a['href'])
      if label and label not in [x['label'] for x in nav]:nav.append({'label':label,'href':href})
      if is_page(href):queue.append(href)
    foot=soup.select_one('#main-footer,.et-l--footer,footer')
@@ -66,7 +81,7 @@ while queue and len(seen)<args.limit:
    if is_page(href):queue.append(href)
   output=clean(node,url);sections=output.select('.et_pb_section');outer=[s for s in sections if not s.find_parent(class_='et_pb_section')]
   html=''.join(str(x) for x in outer) if outer else '<div class="source-content">'+str(output)+'</div>'
-  pages[slug]={'title':soup.title.get_text(strip=True) if soup.title else slug,'html':html,'source':url};print('Imported',slug)
+  pages[slug]={'title':rebrand(soup.title.get_text(strip=True)) if soup.title else slug,'html':html,'source':url};print('Imported',slug)
  except Exception as e:failures.append({'url':url,'error':str(e)});print('Skipped',url,e,file=sys.stderr)
 if not pages:sys.exit('No pages imported; existing source file unchanged.')
 def rewrite(url):
